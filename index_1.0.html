@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影节排片表生成器</title>
+    <style>
+        :root {
+            --title-bg-color: #ff0000;
+            --date-bg-color: #ff0000;
+            --title-text-color: #ffffff;
+            --active-text-color: #ff0000;
+            --normal-text-color: #000000;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .input-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .color-settings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .color-picker {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            height: 200px;
+            resize: vertical;
+        }
+
+        .usage-tips {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        button {
+            background-color: var(--title-bg-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        #preview {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .avatar-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 10px 0;
+            object-fit: cover;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            background-color: var(--title-bg-color);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            color: var(--title-text-color);
+        }
+
+        .header .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin-right: 20px;
+            object-fit: cover;
+            border: 2px solid white;
+        }
+
+        .header .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--title-text-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            table-layout: fixed;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+            vertical-align: top;
+            height: 80px;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: var(--date-bg-color);
+            color: var(--title-text-color);
+            height: 40px;
+            font-weight: bold;
+        }
+
+        .time-column {
+            width: 100px;
+            background-color: #f8f8f8;
+            font-weight: bold;
+        }
+
+        .event {
+            margin: 5px;
+            padding: 8px;
+            border-radius: 6px;
+            background-color: #f8f8f8;
+            height: calc(100% - 26px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .event-highlight {
+            color: var(--active-text-color);
+            font-style: italic;
+        }
+
+        .event:not(.event-highlight) {
+            color: var(--normal-text-color);
+        }
+
+        .location {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .time-info {
+            font-size: 11px;
+            color: #888;
+            margin-top: 4px;
+            border-top: 1px dashed #ddd;
+            padding-top: 4px;
+        }
+
+        td:not(:empty) {
+            background-color: #fff;
+        }
+
+        td:empty {
+            background-color: #fafafa;
+        }
+
+        .loading {
+            display: none;
+            margin-left: 10px;
+            color: #666;
+        }
+
+        .error-message {
+            color: red;
+            margin-top: 5px;
+            font-size: 14px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .header .avatar {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+
+            .time-column {
+                width: 80px;
+            }
+
+            th, td {
+                padding: 4px;
+                font-size: 12px;
+            }
+
+            .event {
+                padding: 4px;
+            }
+
+            .color-settings {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>电影节排片表生成器</h1>
+        <div class="input-section">
+            <div class="usage-tips">
+                <h3>使用说明：</h3>
+                <ol>
+                    <li>上传头像图片（可选）</li>
+                    <li>输入行程表标题</li>
+                    <li>输入行程安排，格式如下：
+                        <pre>4.18 周五
+10.00-11.53 昨日青春 小西天
+12.30-14.35 我心狂野 小西天 
+18.00-19.43 流金岁月@ 小西天</pre>
+                        注意：电影名称后带@表示活动场次
+                    </li>
+                    <li>可以使用下方的颜色选择器自定义表格样式</li>
+                </ol>
+            </div>
+
+            <div class="color-settings">
+                <div class="color-picker">
+                    <label for="titleBgColor">标题背景颜色：</label>
+                    <input type="color" id="titleBgColor" value="#ff0000" onchange="updateColors()">
+                </div>
+                <div class="color-picker">
+                    <label for="dateBgColor">日期栏背景颜色：</label>
+                    <input type="color" id="dateBgColor" value="#ff0000" onchange="updateColors()">
+                </div>
+                <div class="color-picker">
+                    <label for="titleTextColor">标题文字颜色：</label>
+                    <input type="color" id="titleTextColor" value="#ffffff" onchange="updateColors()">
+                </div>
+                <div class="color-picker">
+                    <label for="activeTextColor">活动场文字颜色：</label>
+                    <input type="color" id="activeTextColor" value="#ff0000" onchange="updateColors()">
+                </div>
+                <div class="color-picker">
+                    <label for="normalTextColor">普通场次文字颜色：</label>
+                    <input type="color" id="normalTextColor" value="#000000" onchange="updateColors()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="avatar">上传头像：</label>
+                <input type="file" id="avatar" accept="image/*" onchange="handleFileUpload(event)">
+                <span class="loading" id="uploadLoading">上传中...</span>
+                <div class="error-message" id="uploadError"></div>
+                <img id="avatarPreview" class="avatar-preview" style="display: none;">
+            </div>
+
+            <div class="form-group">
+                <label for="title">标题：</label>
+                <input type="text" id="title" placeholder="请输入标题">
+            </div>
+
+            <div class="form-group">
+                <label for="schedule">行程安排（每行一个，带@表示活动场次）：</label>
+                <textarea id="schedule" placeholder="格式示例：&#10;4.18 周五&#10;10.00-11.53 昨日青春@ 小西天&#10;12.30-14.35 我心狂野 小西天"></textarea>
+            </div>
+
+            <button onclick="generateTable()">生成排片表</button>
+        </div>
+        <div id="preview"></div>
+    </div>
+
+    <script>
+        function updateColors() {
+            document.documentElement.style.setProperty('--title-bg-color', document.getElementById('titleBgColor').value);
+            document.documentElement.style.setProperty('--date-bg-color', document.getElementById('dateBgColor').value);
+            document.documentElement.style.setProperty('--title-text-color', document.getElementById('titleTextColor').value);
+            document.documentElement.style.setProperty('--active-text-color', document.getElementById('activeTextColor').value);
+            document.documentElement.style.setProperty('--normal-text-color', document.getElementById('normalTextColor').value);
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const loading = document.getElementById('uploadLoading');
+            const error = document.getElementById('uploadError');
+            const preview = document.getElementById('avatarPreview');
+
+            loading.style.display = 'inline';
+            error.style.display = 'none';
+            preview.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('avatar', file);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    preview.src = data.image;
+                    preview.style.display = 'block';
+                } else {
+                    throw new Error(data.error || '上传失败');
+                }
+            } catch (err) {
+                error.textContent = err.message;
+                error.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function parseSchedule(text) {
+            const lines = text.trim().split('\n');
+            const schedule = [];
+            let currentDate = '';
+            
+            lines.forEach(line => {
+                if (line.match(/^\d+\.\d+\s+周/)) {
+                    currentDate = line.trim();
+                } else if (line.trim() && currentDate) {
+                    const match = line.trim().match(/(\d+\.\d+)-(\d+\.\d+)\s+(.+?)\s+(.+)$/);
+                    if (match) {
+                        const [_, startTime, endTime, title, location] = match;
+                        schedule.push({
+                            date: currentDate,
+                            startTime,
+                            endTime,
+                            title: title.trim(),
+                            location: location.trim(),
+                            isActivity: title.includes('@')
+                        });
+                    }
+                }
+            });
+            return schedule;
+        }
+
+        function generateTable() {
+            const title = document.getElementById('title').value || '电影节排片表';
+            const scheduleText = document.getElementById('schedule').value;
+            const avatarSrc = document.getElementById('avatarPreview').src;
+            const schedule = parseSchedule(scheduleText);
+            
+            const timeSlots = [
+                '上午10:00', '中午12:30', '下午13:00', '下午15:00',
+                '下午16:30', '下午17:00', '下午18:00', '下午19:30', '下午20:40'
+            ];
+
+            const dates = [...new Set(schedule.map(item => item.date))];
+            const dateNumbers = dates.map(date => date.split(' ')[0].split('.')[1]);
+
+            let tableHtml = `
+                <div class="header">
+                    <img src="${avatarSrc}" alt="头像" class="avatar">
+                    <div class="title">${title}</div>
+                </div>
+                <table>
+                    <tr>
+                        <th class="time-column">时间</th>
+                        ${dateNumbers.map(date => `<th>${date}号</th>`).join('')}
+                    </tr>`;
+
+            timeSlots.forEach(timeSlot => {
+                tableHtml += `<tr><td class="time-column">${timeSlot}</td>`;
+                dates.forEach(date => {
+                    const events = schedule.filter(item => {
+                        const itemTime = item.startTime.replace('.', ':');
+                        return item.date === date && timeSlot.includes(itemTime.split(':')[0]);
+                    });
+                    
+                    if (events.length > 0) {
+                        const event = events[0];
+                        tableHtml += `
+                            <td>
+                                <div class="event ${event.isActivity ? 'event-highlight' : ''}">
+                                    ${event.title.replace('@', '')}
+                                    <div class="location">${event.location}</div>
+                                    <div class="time-info">${event.startTime}-${event.endTime}</div>
+                                </div>
+                            </td>`;
+                    } else {
+                        tableHtml += '<td></td>';
+                    }
+                });
+                tableHtml += '</tr>';
+            });
+
+            tableHtml += '</table>';
+
+            const preview = document.getElementById('preview');
+            preview.innerHTML = tableHtml;
+        }
+    </script>
+</body>
+</html>
